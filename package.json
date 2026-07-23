@@ -1,0 +1,13 @@
+{
+  "name": "fare-calculator",
+  "version": "1.0.0",
+  "description": "Israeli public transportation fare calculator",
+  "main": "index.html",
+  "scripts": {
+    "test": "jest",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

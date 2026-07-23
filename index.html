@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מחשבון נסיעות - רכבת ישראל</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Heebo', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4fc3f7;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #b0bec5;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #4fc3f7;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: #81d4fa;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #4fc3f7;
+            border: none;
+            border-radius: 8px;
+            color: #1a1a2e;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #81d4fa;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(79, 195, 247, 0.2);
+            border-radius: 8px;
+            text-align: center;
+        }
+        .price {
+            font-size: 28px;
+            font-weight: bold;
+            color: #4fc3f7;
+            white-space: nowrap;
+        }
+        .no-price {
+            font-size: 20px;
+            color: #ff7043;
+        }
+        .discount-note {
+            font-size: 14px;
+            color: #b0bec5;
+            margin-top: 8px;
+        }
+        .periphery-info {
+            font-size: 12px;
+            color: #78909c;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>מחשבון נסיעות - רכבת ישראל 🚌🚂</h1>
+        
+        <div class="card">
+            <h2>פרטי הנסיעה</h2>
+            <div class="form-group">
+                <label for="fromStation">תחנת מוצא</label>
+                <select id="fromStation">
+                    <option value="jerusalem">ירושלים</option>
+                    <option value="telAviv">תל אביב - השלום</option>
+                    <option value="haifa">חיפה</option>
+                    <option value="beerSheva">באר שבע</option>
+                    <option value="natanya">נתניה</option>
+                    <option value="rehovot">רחובות</option>
+                    <option value="ashdod">אשדוד</option>
+                    <option value="modiin">מודיעין</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="toStation">תחנת יעד</label>
+                <select id="toStation">
+                    <option value="jerusalem">ירושלים</option>
+                    <option value="telAviv">תל אביב - השלום</option>
+                    <option value="haifa">חיפה</option>
+                    <option value="beerSheva">באר שבע</option>
+                    <option value="natanya">נתניה</option>
+                    <option value="rehovot">רחובות</option>
+                    <option value="ashdod">אשדוד</option>
+                    <option value="modiin">מודיעין</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="passType">סוג האגרת</label>
+                <select id="passType">
+                    <option value="single">נסיעה בודדת</option>
+                    <option value="daily">יומי</option>
+                    <option value="weekly">שבועי</option>
+                    <option value="monthly">חודשי</option>
+                    <option value="monthlyPeriphery">חודשי פריפריה</option>
+                    <option value="nationalBus">אוטובוס ארצי חודשי</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="profile">פרופיל נוסע</label>
+                <select id="profile">
+                    <option value="regular">רגיל</option>
+                    <option value="student">סטודנט</option>
+                    <option value="youth">צעיר (18-20)</option>
+                    <option value="senior">קשיש (65+)</option>
+                    <option value="disabled">נכה</option>
+                </select>
+            </div>
+            <button onclick="calculateFare()">חשב</button>
+        </div>
+        
+        <div id="resultContainer" class="card" style="display: none;">
+            <h2>תוצאה</h2>
+            <div id="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Station distances in km (from Jerusalem as reference point)
+        const STATION_DISTANCES = {
+            jerusalem: 0,
+            telAviv: 53.9,
+            haifa: 149.5,
+            beerSheva: 108.2,
+            natanya: 79.3,
+            rehovot: 40.1,
+            ashdod: 55.4,
+            modiin: 28.5
+        };
+
+        // Periphery stations (qualify for periphery pass)
+        const PERIPHERY_STATIONS = ['haifa', 'beerSheva', 'ashdod'];
+
+        // Monthly Train Prices based on distance bands
+        const MONTHLY_TRAIN_PRICES = {
+            // 0-25 km band
+            25: 228.00,
+            // 25-40 km band
+            40: 289.00,
+            // 40-75 km band (Lightblue Zone) - CORRECT VALUE
+            75: 464.00,
+            // 75-100 km band
+            100: 522.00,
+            // 100-150 km band
+            150: 604.00,
+            // 150+ km band
+            999: 674.00
+        };
+
+        // Single ride base prices
+        const SINGLE_RIDE_BASE = {
+            zone1: 5.50,
+            zone2: 12.50,
+            zone3: 19.00,
+            zone4: 25.50
+        };
+
+        // Daily pass prices
+        const DAILY_PASS = {
+            zone1: 24.00,
+            zone2: 44.00,
+            zone3: 64.00,
+            all: 84.00
+        };
+
+        // Weekly pass multiplier
+        const WEEKLY_MULTIPLIER = 5.2;
+
+        // National Bus Monthly Base Price
+        const NATIONAL_BUS_MONTHLY_BASE = 315.00;
+
+        // Profile discounts (percentage)
+        const PROFILE_DISCOUNTS = {
+            regular: 0,
+            student: 50,
+            youth: 0,
+            senior: 0,
+            disabled: 0
+        };
+
+        /**
+         * Get distance tier for monthly train pass
+         * Returns the upper bound of the distance band
+         */
+        function getDistanceTier(distance) {
+            if (distance <= 25) return 25;
+            if (distance <= 40) return 40;
+            if (distance <= 75) return 75;
+            if (distance <= 100) return 100;
+            if (distance <= 150) return 150;
+            return 999;
+        }
+
+        /**
+         * Get monthly train price based on distance
+         */
+        function getMonthlyTrainPrice(distance) {
+            const tier = getDistanceTier(distance);
+            return {
+                valid: true,
+                price: MONTHLY_TRAIN_PRICES[tier]
+            };
+        }
+
+        /**
+         * Evaluate monthly periphery pass
+         * Returns invalid if distance > 40km OR if route is non-periphery
+         */
+        function evaluateMonthlyPeriphery(distance, fromStation, toStation) {
+            // Check if distance > 40 km - invalid
+            if (distance > 40) {
+                return { valid: false, price: null };
+            }
+
+            // Check if either station is a periphery station
+            const isFromPeriphery = PERIPHERY_STATIONS.includes(fromStation);
+            const isToPeriphery = PERIPHERY_STATIONS.includes(toStation);
+
+            // If route is non-periphery (neither station is periphery), invalid
+            if (!isFromPeriphery && !isToPeriphery) {
+                return { valid: false, price: null };
+            }
+
+            // Valid periphery route within 40km
+            // Price for 0-40km band
+            return {
+                valid: true,
+                price: MONTHLY_TRAIN_PRICES[40]
+            };
+        }
+
+        /**
+         * Calculate fare based on pass type and profile
+         */
+        function calculateFare() {
+            const fromStation = document.getElementById('fromStation').value;
+            const toStation = document.getElementById('toStation').value;
+            const passType = document.getElementById('passType').value;
+            const profile = document.getElementById('profile').value;
+
+            const distance = STATION_DISTANCES[toStation];
+            const resultContainer = document.getElementById('resultContainer');
+            const resultDiv = document.getElementById('result');
+
+            let result;
+
+            switch (passType) {
+                case 'single':
+                    result = calculateSingleRide(distance, profile);
+                    break;
+                case 'daily':
+                    result = calculateDailyPass(distance);
+                    break;
+                case 'weekly':
+                    result = calculateWeeklyPass(distance, profile);
+                    break;
+                case 'monthly':
+                    result = calculateMonthlyPass(distance, profile);
+                    break;
+                case 'monthlyPeriphery':
+                    result = evaluateMonthlyPeriphery(distance, fromStation, toStation);
+                    if (result.valid) {
+                        result = applyDiscount(result, profile);
+                    }
+                    break;
+                case 'nationalBus':
+                    result = calculateNationalBusMonthly(profile);
+                    break;
+                default:
+                    result = { valid: false, price: null };
+            }
+
+            displayResult(result, passType, profile);
+        }
+
+        /**
+         * Calculate single ride fare
+         */
+        function calculateSingleRide(distance, profile) {
+            let basePrice;
+            if (distance <= 15) {
+                basePrice = SINGLE_RIDE_BASE.zone1;
+            } else if (distance <= 40) {
+                basePrice = SINGLE_RIDE_BASE.zone2;
+            } else if (distance <= 75) {
+                basePrice = SINGLE_RIDE_BASE.zone3;
+            } else {
+                basePrice = SINGLE_RIDE_BASE.zone4;
+            }
+
+            const discount = PROFILE_DISCOUNTS[profile];
+            const finalPrice = basePrice * (1 - discount / 100);
+
+            return { valid: true, price: finalPrice };
+        }
+
+        /**
+         * Calculate daily pass
+         */
+        function calculateDailyPass(distance) {
+            let basePrice;
+            if (distance <= 15) {
+                basePrice = DAILY_PASS.zone1;
+            } else if (distance <= 40) {
+                basePrice = DAILY_PASS.zone2;
+            } else if (distance <= 75) {
+                basePrice = DAILY_PASS.zone3;
+            } else {
+                basePrice = DAILY_PASS.all;
+            }
+
+            return { valid: true, price: basePrice };
+        }
+
+        /**
+         * Calculate weekly pass
+         */
+        function calculateWeeklyPass(distance, profile) {
+            const monthlyResult = getMonthlyTrainPrice(distance);
+            const weeklyPrice = monthlyResult.price * WEEKLY_MULTIPLIER;
+            const result = { valid: true, price: weeklyPrice };
+            return applyDiscount(result, profile);
+        }
+
+        /**
+         * Calculate monthly pass
+         */
+        function calculateMonthlyPass(distance, profile) {
+            const result = getMonthlyTrainPrice(distance);
+            return applyDiscount(result, profile);
+        }
+
+        /**
+         * Calculate national bus monthly pass
+         */
+        function calculateNationalBusMonthly(profile) {
+            const result = {
+                valid: true,
+                price: NATIONAL_BUS_MONTHLY_BASE
+            };
+            return applyDiscount(result, profile);
+        }
+
+        /**
+         * Apply profile discount to result
+         */
+        function applyDiscount(result, profile) {
+            if (!result.valid) return result;
+            
+            const discount = PROFILE_DISCOUNTS[profile];
+            const finalPrice = result.price * (1 - discount / 100);
+            
+            return {
+                valid: true,
+                price: finalPrice,
+                originalPrice: result.price,
+                discount: discount
+            };
+        }
+
+        /**
+         * Display result with proper formatting
+         */
+        function displayResult(result, passType, profile) {
+            const resultContainer = document.getElementById('resultContainer');
+            const resultDiv = document.getElementById('result');
+            
+            resultContainer.style.display = 'block';
+
+            if (!result.valid) {
+                // Display "לא קיים תעריף" WITHOUT trailing ₪ symbol
+                resultDiv.innerHTML = `<span class="no-price">לא קיים תעריף</span>`;
+                return;
+            }
+
+            const priceDisplay = `<span class="price">${result.price.toFixed(2)} <span style="white-space: nowrap;">₪</span></span>`;
+            
+            let additionalInfo = '';
+            if (result.discount && result.discount > 0) {
+                additionalInfo = `<div class="discount-note">כולל הנחת ${result.discount}% (${result.originalPrice.toFixed(2)} ₪ ללא הנחה)</div>`;
+            }
+
+            resultDiv.innerHTML = priceDisplay + additionalInfo;
+        }
+
+        // Export for testing
+        if (typeof module !== 'undefined' && module.exports) {
+            module.exports = {
+                getDistanceTier,
+                getMonthlyTrainPrice,
+                evaluateMonthlyPeriphery,
+                MONTHLY_TRAIN_PRICES,
+                NATIONAL_BUS_MONTHLY_BASE,
+                PROFILE_DISCOUNTS,
+                STATION_DISTANCES,
+                PERIPHERY_STATIONS
+            };
+        }
+    </script>
+</body>
+</html>
